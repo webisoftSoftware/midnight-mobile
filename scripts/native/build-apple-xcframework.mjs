@@ -100,6 +100,8 @@ function buildTarget(root, target) {
     ...process.env,
     CARGO_ENCODED_RUSTFLAGS: rustFlags(),
     CARGO_INCREMENTAL: "0",
+    // Rust's strip leaves a LINKEDIT layout that Xcode 27's ld rejects; strip with Xcode below.
+    CARGO_PROFILE_RELEASE_STRIP: "none",
     CARGO_TARGET_DIR: targetDirectory,
     IPHONEOS_DEPLOYMENT_TARGET: APPLE_CONFIGURATION.deploymentTarget,
     SOURCE_DATE_EPOCH: String(SOURCE_DATE_EPOCH),
@@ -126,6 +128,7 @@ function buildTarget(root, target) {
     `lib${NATIVE_CONFIGURATION.rust.libraryBaseName}.dylib`,
   );
   if (!existsSync(library)) fail(`Cargo did not produce ${library}`);
+  run("xcrun", ["strip", "-x", library]);
   return library;
 }
 
