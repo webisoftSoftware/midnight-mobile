@@ -423,6 +423,12 @@ fn dust_spend_chain_resolution_matches_the_established_36_byte_identity_layout()
         .add_utxo(&output.nullifier(&key), &output, None)
         .unwrap();
 
+    let (body, count) = state.dust_spend_request(&dust_seed).unwrap();
+    let request: serde_json::Value = serde_json::from_slice(&body).unwrap();
+    let prefix = hex::encode(&output.nullifier(&key).0.as_le_bytes()[..16]);
+    assert_eq!(count, 1);
+    assert_eq!(request["nullifierPrefixes"], serde_json::json!([prefix]));
+
     let mut spend = Vec::new();
     spend.extend_from_slice(&7_u64.to_le_bytes());
     spend.extend_from_slice(&1_u32.to_le_bytes());

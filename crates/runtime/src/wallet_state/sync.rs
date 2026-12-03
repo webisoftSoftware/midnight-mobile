@@ -281,11 +281,8 @@ impl NativeWalletState {
         let mut nullifier_prefixes = self
             .dust
             .utxos()
-            .map(|utxo| serializable_hex(&utxo.nullifier(&secret_key)))
-            .collect::<Result<Vec<_>, _>>()?;
-        for nullifier in &mut nullifier_prefixes {
-            nullifier.truncate(32);
-        }
+            .map(|utxo| hex::encode(&utxo.nullifier(&secret_key).0.as_le_bytes()[..16]))
+            .collect::<Vec<_>>();
         nullifier_prefixes.sort();
         nullifier_prefixes.dedup();
         let utxo_count = self.dust.utxos().count();
