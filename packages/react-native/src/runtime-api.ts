@@ -130,6 +130,7 @@ function isSyncStream(value: unknown): value is MidnightSyncBatch["stream"] {
     value === "unshielded" ||
     value === "dust" ||
     value === "shielded-v2" ||
+    value === "shielded-umbra" ||
     value === "dust-v2"
   );
 }

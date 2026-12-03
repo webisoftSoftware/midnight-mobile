@@ -543,3 +543,35 @@ fn dust_spend_and_commitment_rebuild_commit_as_one_native_state_transition() {
     ));
     assert_eq!(state.dust.utxos().next().unwrap().seq, 0);
 }
+
+#[test]
+fn umbra_shielded_import_inserts_coin_records() {
+    let mut payload = Vec::new();
+    payload.extend_from_slice(&1_u32.to_le_bytes());
+    payload.extend_from_slice(&0_u32.to_le_bytes());
+    let mut record = vec![7_u8; 32];
+    record.extend_from_slice(&[0_u8; 32]);
+    record.extend_from_slice(&5_u128.to_le_bytes());
+    payload.extend_from_slice(&(record.len() as u32).to_le_bytes());
+    payload.extend_from_slice(&record);
+    payload.extend_from_slice(&0_u64.to_le_bytes());
+    payload.extend_from_slice(&0_u32.to_le_bytes());
+    payload.extend_from_slice(&9_u64.to_le_bytes());
+    let imported = empty_state()
+        .apply_batch(
+            "shielded-umbra",
+            std::slice::from_ref(&payload),
+            &[2; 32],
+            &[3; 32],
+        )
+        .unwrap();
+    assert_eq!(imported.shielded.first_free, 1);
+    assert_eq!(imported.balances().unwrap().total_shielded, "5");
+    // A coin whose position is not the tree's next free slot is refused.
+    payload[16 + record.len()..24 + record.len()].copy_from_slice(&3_u64.to_le_bytes());
+    assert!(
+        empty_state()
+            .apply_batch("shielded-umbra", &[payload], &[2; 32], &[3; 32])
+            .is_err()
+    );
+}

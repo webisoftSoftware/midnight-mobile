@@ -40,7 +40,7 @@ impl NativeWalletState {
         payloads: &[Vec<u8>],
         to_offset: u64,
     ) -> Result<(), MidnightRuntimeError> {
-        if !matches!(stream, "shielded-v2" | "dust-v2") {
+        if !matches!(stream, "shielded-v2" | "shielded-umbra" | "dust-v2") {
             return Ok(());
         }
         let [payload] = payloads else {
