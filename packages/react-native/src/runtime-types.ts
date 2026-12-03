@@ -49,7 +49,7 @@ export interface MidnightWalletSessionSecrets {
 }
 
 export type MidnightSyncInputStream =
-  MidnightSyncStream | "shielded-v2" | "dust-v2";
+  MidnightSyncStream | "shielded-v2" | "shielded-umbra" | "dust-v2";
 
 export interface MidnightSyncBatch {
   readonly stream: MidnightSyncInputStream;

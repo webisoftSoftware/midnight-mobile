@@ -175,6 +175,7 @@ impl NativeWalletState {
         &self,
         payload: &[u8],
         zswap_seed: &[u8],
+        coin_records: bool,
     ) -> Result<Self, MidnightRuntimeError> {
         let mut seed: [u8; 32] = zswap_seed
             .try_into()
@@ -199,8 +200,17 @@ impl NativeWalletState {
                     .map_err(|_| MidnightRuntimeError::SyncGap)?;
             }
             let record = cursor.length_prefixed()?;
-            let _diagnostic_index = cursor.u64_le()?;
-            if record.len() > V2_SHIELDED_RECORD_HEADER_BYTES {
+            let index = cursor.u64_le()?;
+            if coin_records {
+                // Umbra: the wallet's own coin at `index` (nonce, type, value LE), found on the device.
+                let coin = umbra_coin(record)?;
+                if shielded.first_free != index {
+                    return Err(MidnightRuntimeError::SyncGap);
+                }
+                shielded = shielded
+                    .insert_coin(&keys, coin)
+                    .map_err(|_| MidnightRuntimeError::SyncGap)?;
+            } else if record.len() > V2_SHIELDED_RECORD_HEADER_BYTES {
                 let events: Vec<Event<InMemoryDB>> =
                     tagged_deserialize_sequence(&record[V2_SHIELDED_RECORD_HEADER_BYTES..])
                         .map_err(|_| MidnightRuntimeError::InvalidArgument)?;
@@ -371,4 +381,18 @@ impl NativeWalletState {
         proposed.dust = dust;
         Ok(proposed)
     }
+}
+
+/// An Umbra coin record: nonce (32), token type (32), value (16, little-endian).
+fn umbra_coin(record: &[u8]) -> Result<ShieldedCoinInfo, MidnightRuntimeError> {
+    if record.len() != 80 {
+        return Err(MidnightRuntimeError::InvalidArgument);
+    }
+    let bytes =
+        |range: std::ops::Range<usize>| -> [u8; 32] { record[range].try_into().unwrap_or([0; 32]) };
+    Ok(ShieldedCoinInfo {
+        nonce: midnight_coin_structure::coin::Nonce(HashOutput(bytes(0..32))),
+        type_: ShieldedTokenType(HashOutput(bytes(32..64))),
+        value: u128::from_le_bytes(record[64..80].try_into().unwrap_or([0; 16])),
+    })
 }

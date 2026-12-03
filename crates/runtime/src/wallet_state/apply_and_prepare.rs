@@ -91,11 +91,12 @@ impl NativeWalletState {
                     .replay_events(&key, events.iter())
                     .map_err(|_| MidnightRuntimeError::SyncGap)?;
             }
-            "shielded-v2" => {
+            "shielded-v2" | "shielded-umbra" => {
                 if payloads.len() != 1 {
                     return Err(MidnightRuntimeError::InvalidArgument);
                 }
-                proposed = self.import_shielded_v2(&payloads[0], zswap_seed)?;
+                proposed =
+                    self.import_shielded_v2(&payloads[0], zswap_seed, stream == "shielded-umbra")?;
             }
             "dust" => {
                 let mut seed: [u8; 32] = dust_seed
