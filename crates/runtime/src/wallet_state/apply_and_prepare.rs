@@ -1,6 +1,7 @@
 use super::*;
 
 impl NativeWalletState {
+    #[cfg(test)]
     pub(crate) fn apply_batch(
         &self,
         stream: &str,
@@ -8,6 +9,19 @@ impl NativeWalletState {
         zswap_seed: &[u8],
         dust_seed: &[u8],
     ) -> Result<Self, MidnightRuntimeError> {
+        self.apply_batch_with_receipts(stream, payloads, zswap_seed, dust_seed)
+            .map(|(state, _)| state)
+    }
+
+    /// Like `apply_batch`, plus the shielded receipts of live `shielded-wire` events.
+    pub(crate) fn apply_batch_with_receipts(
+        &self,
+        stream: &str,
+        payloads: &[Vec<u8>],
+        zswap_seed: &[u8],
+        dust_seed: &[u8],
+    ) -> Result<(Self, Vec<ShieldedReceipt>), MidnightRuntimeError> {
+        let mut receipts = Vec::new();
         let mut proposed = self.clone();
         match stream {
             "shielded" => {
@@ -55,10 +69,7 @@ impl NativeWalletState {
                         Some(_) => {}
                     }
                 }
-                proposed.shielded = proposed
-                    .shielded
-                    .replay_events(&keys, events.iter())
-                    .map_err(|_| MidnightRuntimeError::SyncGap)?;
+                receipts = proposed.replay_shielded_receipts(&keys, &events)?;
                 proposed.refresh_coin_hashes(&keys)?;
                 if let Some(protocol_version) = protocol_version {
                     proposed.protocol_version = protocol_version.to_string();
@@ -123,7 +134,7 @@ impl NativeWalletState {
             }
             _ => return Err(MidnightRuntimeError::InvalidArgument),
         }
-        Ok(proposed)
+        Ok((proposed, receipts))
     }
 
     pub(crate) fn build_shielded_transfer(

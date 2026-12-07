@@ -10,6 +10,7 @@ const NIGHT: &str = "00000000000000000000000000000000000000000000000000000000000
 mod balance;
 mod dapp;
 mod dust_fees;
+mod receipts;
 mod snapshots;
 mod sync;
 mod transfers;

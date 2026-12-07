@@ -99,6 +99,8 @@ pub(super) struct WalletSnapshot {
 pub(super) struct ApplySyncResult {
     pub(super) duplicate: bool,
     pub(super) snapshot: WalletSnapshot,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub(super) shielded_receipts: Vec<crate::wallet_state::ShieldedReceipt>,
 }
 
 #[derive(Clone, Copy, Debug, Default, Deserialize, PartialEq, Eq)]

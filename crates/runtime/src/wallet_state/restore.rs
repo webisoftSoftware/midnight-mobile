@@ -77,16 +77,7 @@ impl NativeWalletState {
     pub(crate) fn balances(&self) -> Result<WalletBalanceSnapshot, MidnightRuntimeError> {
         const NIGHT_TOKEN: &str =
             "0000000000000000000000000000000000000000000000000000000000000000";
-        let mut shielded = BTreeMap::<String, u128>::new();
-        for (nullifier, coin) in self.shielded.coins.iter() {
-            if self.shielded.pending_spends.contains_key(&nullifier) {
-                continue;
-            }
-            add_balance(&mut shielded, serializable_hex(&coin.type_.0)?, coin.value);
-        }
-        for (_, coin) in self.shielded.pending_outputs.iter() {
-            add_balance(&mut shielded, serializable_hex(&coin.type_.0)?, coin.value);
-        }
+        let shielded = self.shielded_spendable()?;
 
         let mut unshielded = BTreeMap::<String, u128>::new();
         let mut available_utxos = 0_u64;
