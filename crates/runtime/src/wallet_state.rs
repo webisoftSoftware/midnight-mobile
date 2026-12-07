@@ -52,6 +52,8 @@ pub(crate) use balance::{BalanceManifest, BalancePlan, BalanceRequest, FeeMode};
 mod dapp;
 pub(crate) use dapp::{DappIntentBuildInput, DappIntentInput, DappTransactionOutput};
 mod apply_and_prepare;
+mod receipts;
+pub(crate) use receipts::ShieldedReceipt;
 mod restore;
 mod shielded_and_state;
 mod spend_builders;

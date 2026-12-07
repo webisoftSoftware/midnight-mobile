@@ -164,6 +164,7 @@ pub(super) fn apply_sync_batch(
         return to_json(&ApplySyncResult {
             duplicate: false,
             snapshot: snapshot(&state)?,
+            shielded_receipts: Vec::new(),
         });
     }
     if from_offset < expected {
@@ -171,6 +172,7 @@ pub(super) fn apply_sync_batch(
             Some(previous) if previous == &digest => to_json(&ApplySyncResult {
                 duplicate: true,
                 snapshot: snapshot(&state)?,
+                shielded_receipts: Vec::new(),
             }),
             _ => Err(MidnightRuntimeError::SyncGap),
         };
@@ -183,6 +185,7 @@ pub(super) fn apply_sync_batch(
             return to_json(&ApplySyncResult {
                 duplicate: true,
                 snapshot: snapshot(&state)?,
+                shielded_receipts: Vec::new(),
             });
         }
         return Err(MidnightRuntimeError::SyncGap);
@@ -194,7 +197,7 @@ pub(super) fn apply_sync_batch(
     // Decode and apply against cloned native wallet state. None of the stream
     // offsets, receipts, or wallet structures are committed until the entire
     // batch succeeds.
-    let proposed_wallet_state = state.wallet_state.apply_batch(
+    let (proposed_wallet_state, shielded_receipts) = state.wallet_state.apply_batch_with_receipts(
         &stream,
         &payloads,
         &state.secrets.zswap_seed,
@@ -209,6 +212,7 @@ pub(super) fn apply_sync_batch(
     to_json(&ApplySyncResult {
         duplicate: false,
         snapshot: snapshot(&state)?,
+        shielded_receipts,
     })
 }
 
