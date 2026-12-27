@@ -37,7 +37,7 @@
         "architecture": "x86_64"
       }
     ],
-    "compressedBudgetBytes": 25165824,
+    "compressedBudgetBytes": 31457280,
     "localProver": {
       "exportedFunctions": [
         "midnight_mobile_local_prover_cancel",
